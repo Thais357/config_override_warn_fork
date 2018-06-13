@@ -1,7 +1,6 @@
 <?php
 
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Component\Utility\NestedArray;
 
 /**
  * Implements hook_theme().
@@ -20,60 +19,11 @@ function config_override_warn_theme($existing, $type, $theme, $path) {
  * Implements hook_form_alter().
  */
 function config_override_warn_form_alter(&$form, FormStateInterface $form_state, $form_id) {
-  $form_object = $form_state->getFormObject();
-  if (method_exists($form_object, 'getEditableConfigNames')) {
-    $overrides = [];
-    // Grr... this is a protected method on \Drupal\Core\Form\ConfigFormBaseTrait
-    $method = new ReflectionMethod($form_object, 'getEditableConfigNames');
-    $method->setAccessible(TRUE);
-    $config_names = $method->invoke($form_object);
-    foreach ($config_names as $config_name) {
-      $overrides = NestedArray::mergeDeep($overrides, config_override_warn_gather_overrides($config_name));
-    }
-    if (!empty($overrides)) {
-      $override_output = [
-        '#theme' => 'config_override_warn_overrides',
-        '#overrides' => $overrides,
-      ];
-      drupal_set_message(\Drupal::service('renderer')->render($override_output), 'warning');
-    }
+  if ($overrides = \Drupal::service('config_override_warn.form_overrides')->getFormOverrides($form_state->getFormObject())) {
+    $override_output = [
+      '#theme' => 'config_override_warn_overrides',
+      '#overrides' => $overrides,
+    ];
+    drupal_set_message(\Drupal::service('renderer')->render($override_output), 'warning');
   }
-}
-
-function config_override_warn_gather_overrides($config_name) {
-  $overrides = [];
-  $config = \Drupal::config($config_name);
-  if ($config->hasOverrides()) {
-    // @todo Use config schema to walk through each property to check for overridden values.
-    $property = new ReflectionProperty($config, 'settingsOverrides');
-    $property->setAccessible(TRUE);
-    if ($config_overrides = $property->getValue($config)) {
-      $definition = \Drupal::service('config.typed')->getDefinition($config_name);
-      $keys = config_override_warn_find_keys($config_overrides, $definition);
-      foreach ($keys as $key) {
-        $original_value = var_export($config->getOriginal($key, FALSE), TRUE);
-        $override_value = var_export($config->get($key), TRUE);
-        $overrides[$config_name][$key] = [
-          'original' => $original_value,
-          'override' => $override_value,
-        ];
-      }
-    }
-  }
-  return $overrides;
-}
-
-function config_override_warn_find_keys(array $overrides, array $definition, $prefix = NULL) {
-  $keys = [];
-  foreach ($overrides as $key => $value) {
-    if (is_array($value) && isset($definition['mapping'])) {
-      $value_definition = NestedArray::getValue($definition['mapping'], explode('.', $key));
-      if (isset($value_definition['type']) && $value_definition['type'] === 'mapping') {
-        $keys = array_merge($keys, config_override_warn_find_keys($value, $value_definition, $prefix . $key . '.'));
-        continue;
-      }
-    }
-    $keys[] = $prefix . $key;
-  }
-  return $keys;
 }
