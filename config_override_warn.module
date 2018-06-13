@@ -49,11 +49,13 @@ function config_override_warn_gather_overrides($config_name) {
     $property->setAccessible(TRUE);
     if ($config_overrides = $property->getValue($config)) {
       $definition = \Drupal::service('config.typed')->getDefinition($config_name);
-      $keys = config_override_warn_normalize_keys($config_overrides, $definition);
+      $keys = config_override_warn_find_keys($config_overrides, $definition);
       foreach ($keys as $key) {
+        $original_value = var_export($config->getOriginal($key, FALSE), TRUE);
+        $override_value = var_export($config->get($key), TRUE);
         $overrides[$config_name][$key] = [
-          'original' => var_export($config->getOriginal($key, FALSE), TRUE),
-          'override' => var_export($config->get($key), TRUE),
+          'original' => $original_value,
+          'override' => $override_value,
         ];
       }
     }
@@ -61,13 +63,13 @@ function config_override_warn_gather_overrides($config_name) {
   return $overrides;
 }
 
-function config_override_warn_normalize_keys(array $overrides, array $definition, $prefix = NULL) {
+function config_override_warn_find_keys(array $overrides, array $definition, $prefix = NULL) {
   $keys = [];
   foreach ($overrides as $key => $value) {
     if (is_array($value) && isset($definition['mapping'])) {
       $value_definition = NestedArray::getValue($definition['mapping'], explode('.', $key));
       if (isset($value_definition['type']) && $value_definition['type'] === 'mapping') {
-        $keys = array_merge($keys, config_override_warn_normalize_keys($value, $value_definition, $prefix . $key . '.'));
+        $keys = array_merge($keys, config_override_warn_find_keys($value, $value_definition, $prefix . $key . '.'));
         continue;
       }
     }
