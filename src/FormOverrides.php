@@ -4,7 +4,9 @@ namespace Drupal\config_override_warn;
 
 use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\Entity\ConfigEntityInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
+use Drupal\Core\Entity\EntityForm;
 use Drupal\Core\Form\FormInterface;
 
 /**
@@ -58,19 +60,26 @@ class FormOverrides {
    *
    * @param FormInterface $form
    *   The form object.
+   *
    * @return array
    *   An array of config names.
    */
   public function getFormConfigNames(FormInterface $form) {
-    $overrides = [];
-    if (method_exists($form, 'getEditableConfigNames')) {
+    $names = [];
+    if ($form instanceof EntityForm) {
+      $entity = $form->getEntity();
+      if ($entity instanceof ConfigEntityInterface && !$entity->isNew()) {
+        $names = [$entity->getConfigDependencyName()];
+      }
+    }
+    elseif (method_exists($form, 'getEditableConfigNames')) {
       // Grr... this is a protected method on \Drupal\Core\Form\ConfigFormBaseTrait
       // @see https://www.drupal.org/project/drupal/issues/2095289
       $method = new \ReflectionMethod($form, 'getEditableConfigNames');
       $method->setAccessible(TRUE);
-      $overrides = $method->invoke($form);
+      $names = $method->invoke($form);
     }
-    return $overrides;
+    return $names;
   }
 
   /**
