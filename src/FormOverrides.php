@@ -3,6 +3,7 @@
 namespace Drupal\config_override_warn;
 
 use Drupal\Component\Utility\NestedArray;
+use Drupal\Core\Config\Config;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\Entity\ConfigEntityInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
@@ -50,7 +51,7 @@ class FormOverrides {
     $names = $this->getFormConfigNames($form);
     $overrides = [];
     foreach ($names as $name) {
-      $overrides = NestedArray::mergeDeep($overrides, $this->getConfigOverrides($name));
+      $overrides = NestedArray::mergeDeep($overrides, $this->getConfigOverrideDiffs($name));
     }
     return $overrides;
   }
@@ -92,25 +93,48 @@ class FormOverrides {
    *   A nested array of overridden config values, keyed by config value name.
    *   The value is an array with 'original' and 'override' values of the respective config property.
    */
-  public function getConfigOverrides($name) {
+  public function getConfigOverrideDiffs($name) {
     $overrides = [];
     $config = $this->configFactory->get($name);
-    if ($config->hasOverrides()) {
-      $property = new \ReflectionProperty($config, 'settingsOverrides');
-      $property->setAccessible(TRUE);
-      if ($config_overrides = $property->getValue($config)) {
-        $definition = $this->typedConfigManager->getDefinition($name);
-        $keys = $this->getConfigKeys($config_overrides, $definition);
-        foreach ($keys as $key) {
-          $original_value = var_export($config->getOriginal($key, FALSE), TRUE);
-          $override_value = var_export($config->get($key), TRUE);
-          if ($original_value !== $override_value) {
-            $overrides[$name][$key] = [
-              'original' => $original_value,
-              'override' => $override_value,
-            ];
-          }
-        }
+
+    if ($config_overrides = $this->getConfigOverrides($config)) {
+      $definition = $this->typedConfigManager->getDefinition($name);
+      $keys = $this->getConfigKeys($config_overrides, $definition);
+      foreach ($keys as $key) {
+        $original_value = $config->getOriginal($key, FALSE);
+        $override_value = $config->get($key);
+        $overrides[$name][$key] = [
+          'original' => var_export($original_value, TRUE),
+          'override' => var_export($override_value, TRUE),
+        ];
+      }
+    }
+    return $overrides;
+  }
+
+  /**
+   * Get all overridden values from a config object.
+   *
+   * @param \Drupal\Core\Config\Config $config
+   *   The config object.
+   *
+   * @return array
+   *   A nested array of the overridden values on the config.
+   */
+  public function getConfigOverrides(Config $config) {
+    // The hasOverrides method only exists in Drupal 8.5+, so shortcut if it returns false.
+    if (method_exists($config, 'hasOverrides') && !$config->hasOverrides()) {
+      return [];
+    }
+
+    $overrides = [];
+    $properties = ['moduleOverrides', 'settingsOverrides'];
+    foreach ($properties as $property) {
+      $reflection = new \ReflectionProperty($config, $property);
+      $reflection->setAccessible(TRUE);
+      $property_overrides = $reflection->getValue($config);
+      if (isset($property_overrides) && is_array($property_overrides)) {
+        $overrides = NestedArray::mergeDeepArray([$overrides, $property_overrides], TRUE);
       }
     }
     return $overrides;
