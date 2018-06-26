@@ -27,6 +27,11 @@ class FormOverrides {
   protected $typedConfigManager;
 
   /**
+   * @var \Drupal\Core\Config\ImmutableConfig
+   */
+  protected $config;
+
+  /**
    * Constructs the FormOverrides service.
    *
    * @param ConfigFactoryInterface $config_factory
@@ -37,6 +42,7 @@ class FormOverrides {
   public function __construct(ConfigFactoryInterface $config_factory, TypedConfigManagerInterface $typed_config_manager) {
     $this->configFactory = $config_factory;
     $this->typedConfigManager = $typed_config_manager;
+    $this->config = $this->configFactory->get('config_override_warn.settings');
   }
 
   /**
@@ -104,6 +110,7 @@ class FormOverrides {
       foreach ($keys as $key) {
         $original_value = $config->getOriginal($key, FALSE);
         $override_value = $config->get($key);
+
         // If both values are an array, run a diff on them to reduce same values.
         // @todo Remove when https://www.drupal.org/project/config_override_warn/issues/2979946 is fixed.
         if (is_array($original_value) && is_array($override_value)) {
@@ -111,10 +118,16 @@ class FormOverrides {
           $original_value = DiffArray::diffAssocRecursive($original_value, $override_value);
           $override_value = DiffArray::diffAssocRecursive($override_value, $original_original_value);
         }
-        $overrides[$name][$key] = [
-          'original' => var_export($original_value, TRUE),
-          'override' => var_export($override_value, TRUE),
-        ];
+
+        if ($this->config->get('show_values')) {
+          $overrides[$name][$key] = [
+            'original' => var_export($original_value, TRUE),
+            'override' => var_export($override_value, TRUE),
+          ];
+        }
+        else {
+          $overrides[$name][$key] = NULL;
+        }
       }
     }
     return $overrides;

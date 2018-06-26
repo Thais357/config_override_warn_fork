@@ -8,6 +8,8 @@
       {% trans %}In the config file <strong>{{ config_name }}</strong>{% endtrans %}
       {% for key, override in values %}
         <br />- {% trans %}The value for <strong>{{ key }}</strong> has been overridden.{% endtrans %}
-          {% trans %}<strong>{{ override.original }}</strong> has been changed to <strong>{{ override.override }}</strong>{% endtrans %}
+          {% if override is defined and override is not empty %}
+            {% trans %}<strong>{{ override.original }}</strong> has been changed to <strong>{{ override.override }}</strong>{% endtrans %}
+          {% endif %}
       {% endfor %}
   {% endfor %}
