@@ -24,6 +24,6 @@ function config_override_warn_form_alter(&$form, FormStateInterface $form_state,
       '#theme' => 'config_override_warn_overrides',
       '#overrides' => $overrides,
     ];
-    drupal_set_message(\Drupal::service('renderer')->render($override_output), 'warning');
+    drupal_set_message(\Drupal::service('renderer')->renderPlain($override_output), 'warning');
   }
 }
