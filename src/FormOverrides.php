@@ -118,6 +118,12 @@ class FormOverrides {
           $original_value = DiffArray::diffAssocRecursive($original_value, $override_value);
           $override_value = DiffArray::diffAssocRecursive($override_value, $original_original_value);
         }
+        else {
+          if ($original_value === $override_value) {
+            // Ignore identical overrides (for non arrays)
+            continue;
+          }
+        }
 
         if ($this->config->get('show_values')) {
           $overrides[$name][$key] = [
