@@ -31,11 +31,6 @@ class FormOverrides {
   protected $typedConfigManager;
 
   /**
-   * @var \Drupal\Core\Config\ImmutableConfig
-   */
-  protected $config;
-
-  /**
    * Constructs the FormOverrides service.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
@@ -46,7 +41,6 @@ class FormOverrides {
   public function __construct(ConfigFactoryInterface $config_factory, TypedConfigManagerInterface $typed_config_manager) {
     $this->configFactory = $config_factory;
     $this->typedConfigManager = $typed_config_manager;
-    $this->config = $this->configFactory->get('config_override_warn.settings');
   }
 
   /**
@@ -134,7 +128,7 @@ class FormOverrides {
           }
         }
 
-        if ($this->config->get('show_values')) {
+        if ($this->configFactory->get('config_override_warn.settings')->get('show_values')) {
           $overrides[$name][$key] = [
             'original' => var_export($original_value, TRUE),
             'override' => var_export($override_value, TRUE),
