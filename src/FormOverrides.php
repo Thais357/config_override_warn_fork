@@ -149,19 +149,16 @@ class FormOverrides {
    *   A nested array of the overridden values on the config.
    */
   public function getConfigOverrides(Config $config) {
-    // The hasOverrides method only exists in Drupal 8.5+, so shortcut if it returns false.
-    if (method_exists($config, 'hasOverrides') && !$config->hasOverrides()) {
-      return [];
-    }
-
     $overrides = [];
-    $properties = ['moduleOverrides', 'settingsOverrides'];
-    foreach ($properties as $property) {
-      $reflection = new \ReflectionProperty($config, $property);
-      $reflection->setAccessible(TRUE);
-      $property_overrides = $reflection->getValue($config);
-      if (isset($property_overrides) && is_array($property_overrides)) {
-        $overrides = NestedArray::mergeDeepArray([$overrides, $property_overrides], TRUE);
+    if ($config->hasOverrides()) {
+      $properties = ['moduleOverrides', 'settingsOverrides'];
+      foreach ($properties as $property) {
+        $reflection = new \ReflectionProperty($config, $property);
+        $reflection->setAccessible(TRUE);
+        $property_overrides = $reflection->getValue($config);
+        if (isset($property_overrides) && is_array($property_overrides)) {
+          $overrides = NestedArray::mergeDeepArray([$overrides, $property_overrides], TRUE);
+        }
       }
     }
     return $overrides;
