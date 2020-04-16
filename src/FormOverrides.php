@@ -17,11 +17,15 @@ use Drupal\Core\Form\FormInterface;
 class FormOverrides {
 
   /**
+   * The config factory.
+   *
    * @var \Drupal\Core\Config\ConfigFactoryInterface
    */
   protected $configFactory;
 
   /**
+   * The typed config manager.
+   *
    * @var \Drupal\Core\Config\TypedConfigManagerInterface
    */
   protected $typedConfigManager;
@@ -34,9 +38,9 @@ class FormOverrides {
   /**
    * Constructs the FormOverrides service.
    *
-   * @param ConfigFactoryInterface $config_factory
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
    *   The config factory.
-   * @param TypedConfigManagerInterface $typed_config_manager
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typed_config_manager
    *   The typed config manager.
    */
   public function __construct(ConfigFactoryInterface $config_factory, TypedConfigManagerInterface $typed_config_manager) {
@@ -48,11 +52,14 @@ class FormOverrides {
   /**
    * Get overrides for a form.
    *
-   * @param FormInterface $form
+   * @param \Drupal\Core\Form\FormInterface $form
    *   The form object.
+   *
    * @return array
-   *   A nested array of overridden config values, keyed by config name, and subkeyed by config value name.
-   *   The subvalue is an array with 'original' and 'override' values of the respective config property.
+   *   A nested array of overridden config values, keyed by config name,
+   *   and subkeyed by config value name.
+   *   The subvalue is an array with 'original' and 'override' values of the
+   *   respective config property.
    */
   public function getFormOverrides(FormInterface $form) {
     $names = $this->getFormConfigNames($form);
@@ -66,7 +73,7 @@ class FormOverrides {
   /**
    * Get the config names that correspond with a form.
    *
-   * @param FormInterface $form
+   * @param \Drupal\Core\Form\FormInterface $form
    *   The form object.
    *
    * @return array
@@ -81,7 +88,7 @@ class FormOverrides {
       }
     }
     elseif (method_exists($form, 'getEditableConfigNames')) {
-      // Grr... this is a protected method on \Drupal\Core\Form\ConfigFormBaseTrait
+      // Grr... this is a protected method ConfigFormBaseTrait.
       // @see https://www.drupal.org/project/drupal/issues/2095289
       $method = new \ReflectionMethod($form, 'getEditableConfigNames');
       $method->setAccessible(TRUE);
@@ -93,12 +100,13 @@ class FormOverrides {
   /**
    * Get overrides for a config.
    *
-   * @param $name
-   *   The name of the configuration object
+   * @param string $name
+   *   The name of the configuration object.
    *
    * @return array
    *   A nested array of overridden config values, keyed by config value name.
-   *   The value is an array with 'original' and 'override' values of the respective config property.
+   *   The value is an array with 'original' and 'override' values of the
+   *   respective config property.
    */
   public function getConfigOverrideDiffs($name) {
     $overrides = [];
@@ -111,7 +119,8 @@ class FormOverrides {
         $original_value = $config->getOriginal($key, FALSE);
         $override_value = $config->get($key);
 
-        // If both values are an array, run a diff on them to reduce same values.
+        // If both values are an array, run a diff on them to
+        // reduce same values.
         // @todo Remove when https://www.drupal.org/project/config_override_warn/issues/2979946 is fixed.
         if (is_array($original_value) && is_array($override_value)) {
           $original_original_value = $original_value;
@@ -171,7 +180,7 @@ class FormOverrides {
    *   The root values from the config object.
    * @param array $definition
    *   The config definition for $values.
-   * @param null $prefix
+   * @param string $prefix
    *   Used for recursion of sub-keys.
    *
    * @return array

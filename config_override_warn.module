@@ -1,5 +1,10 @@
 <?php
 
+/**
+ * @file
+ * Shows message on config forms when any values are possibly being overridden.
+ */
+
 use Drupal\Core\Form\FormStateInterface;
 
 /**
