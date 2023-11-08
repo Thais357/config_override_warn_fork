@@ -19,6 +19,7 @@ class FormOverridesTest extends KernelTestBase {
    */
   protected static $modules = [
     'system',
+    'path_alias',
     'config',
     'block',
     'config_override_test',
