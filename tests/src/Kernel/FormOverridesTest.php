@@ -17,7 +17,7 @@ class FormOverridesTest extends KernelTestBase {
   /**
    * {@inheritdoc}
    */
-  public static $modules = [
+  protected static $modules = [
     'system',
     'config',
     'block',
@@ -28,7 +28,7 @@ class FormOverridesTest extends KernelTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function setUp() {
+  protected function setUp(): void {
     parent::setUp();
     $this->installEntitySchema('block');
     $this->installConfig('config_override_test');
