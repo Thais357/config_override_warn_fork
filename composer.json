@@ -1,0 +1,9 @@
+{
+  "name": "mi-org/config_override_warn",
+  "description": "Provide a warning message on configuration forms when overridden. Fork compatible with Drupal 11.",
+  "type": "drupal-module",
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "drupal/core": "^9 || ^10 || ^11"
+  }
+}
